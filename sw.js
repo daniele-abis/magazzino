@@ -1,6 +1,6 @@
 // Tiene in memoria la pagina, così si apre anche senza rete.
 // Prima prova sempre la rete (gli aggiornamenti arrivano subito), poi la copia salvata.
-const CACHE = 'magazzino-v3';
+const CACHE = 'magazzino-v4';
 const FILE = ['./', 'index.html', 'style.css', 'logica.js', 'excel.js', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png'];
 
 self.addEventListener('install', (e) => {

@@ -38,6 +38,7 @@
     <button id="vai-conta" type="button">Inventario</button>
     <button id="vai-movimenti" class="mezzo" type="button">Movimenti</button>
     <button id="vai-contati" class="mezzo" type="button">Contati</button>
+    <button id="vai-minima" class="intero" type="button" hidden>Imposta giacenza minima</button>
   </nav>
 
   <section id="vista-cerca">
@@ -46,6 +47,12 @@
     <p id="quanti" class="tenue"></p>
     <ul id="risultati"></ul>
     <button id="a-mano" class="leggero" type="button">Non lo trovi? Scrivilo a mano</button>
+    <div id="soglie" hidden>
+      <p id="senza-destinatario" class="avviso" hidden>Le mail non partono: manca l'indirizzo. Scrivilo in «Testo della mail».</p>
+      <button id="apri-mail" type="button">Testo della mail</button>
+      <p id="soglie-titolo" class="tenue"></p>
+      <ul id="soglie-elenco"></ul>
+    </div>
   </section>
 
   <section id="vista-contati" hidden>
@@ -55,6 +62,21 @@
     </div>
     <ul id="contati"></ul>
     <button id="conferma" type="button">Usa questi conteggi come giacenze</button>
+  </section>
+
+  <section id="vista-mail" hidden>
+    <form id="modulo-mail">
+      <label for="m-a">A chi mandare la mail</label>
+      <input id="m-a" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="nome@azienda.it">
+      <label for="m-oggetto">Oggetto</label>
+      <input id="m-oggetto" maxlength="150" autocomplete="off">
+      <label for="m-testo">Testo</label>
+      <textarea id="m-testo" rows="7" maxlength="2000"></textarea>
+      <p class="tenue">Sotto al tuo testo l'app aggiunge l'elenco degli articoli: descrizione, codice, fornitore, quantità rimasta e minimo.</p>
+      <button class="principale" type="submit">Salva</button>
+      <button id="m-prova" type="button">Salva e manda una mail di prova</button>
+      <button id="m-indietro" class="leggero" type="button">Indietro</button>
+    </form>
   </section>
 
   <section id="vista-movimenti" hidden>
@@ -83,6 +105,7 @@
       <input id="s-per-pacco" type="number" inputmode="numeric" min="1" max="9999" step="1">
       <p id="s-totale" class="totale" role="status"></p>
     </div>
+    <p id="s-nota" class="tenue" hidden>Scrivi 0 per togliere la giacenza minima.</p>
     <label id="s-fdp-riga" hidden>Foglio di Produzione (facoltativo)
       <input id="s-fdp" maxlength="40" autocomplete="off">
     </label>

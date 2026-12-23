@@ -63,9 +63,20 @@ function unitaDi(a) {
   return a.unita || (a.um === 'FG' ? 'fogli' : 'confezioni');
 }
 
+// Giacenze minime già su Google + quelle impostate e ancora in attesa sul telefono. 0 = tolta.
+function soglieCon(soglie, coda) {
+  const tutte = { ...soglie };
+  for (const o of coda) {
+    if (o.tipo !== 'soglia') continue;
+    if (o.quantita > 0) tutte[o.barcode] = { barcode: o.barcode, codice: o.codice, descrizione: o.descrizione, unita: o.unita, minima: o.quantita };
+    else delete tutte[o.barcode];
+  }
+  return tutte;
+}
+
 // "340 fogli", ma solo "3" per le confezioni.
 function conUnita(n, unita) {
   return unita === 'fogli' ? n + (Math.abs(n) === 1 ? ' foglio' : ' fogli') : String(n);
 }
 
-if (typeof module !== 'undefined') module.exports = { cerca, unisci, totali, chiave, unisciMovimenti, giacenza, unitaDi, conUnita };
+if (typeof module !== 'undefined') module.exports = { cerca, unisci, totali, chiave, unisciMovimenti, giacenza, soglieCon, unitaDi, conUnita };
