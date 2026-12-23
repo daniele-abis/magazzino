@@ -36,5 +36,8 @@ nav button.mezzo { grid-column: span 3; min-height: 42px; font-size: 15px; }
 #guida { font-weight: 600; }
 #conferma { width: 100%; margin-top: 12px; }
 .modo { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 6px; font-weight: 700; color: #fff; background: var(--blu); }
-.modo.arrivo { background: #1f6b3a; }
-.modo.apertura { background: #9a4b00; }
+.modo.carico { background: #1f6b3a; }
+.modo.scarico { background: #9a4b00; }
+.quantita.sola { grid-template-columns: 1fr; }
+.totale { font-size: 20px; font-weight: 700; color: var(--blu); }
+.numero { white-space: nowrap; }

@@ -33,8 +33,8 @@
   </header>
   <p id="avviso" class="avviso" role="alert" hidden></p>
   <nav>
-    <button id="vai-arrivo" type="button">Arrivo</button>
-    <button id="vai-apertura" type="button">Apertura</button>
+    <button id="vai-carico" type="button">Carico</button>
+    <button id="vai-scarico" type="button">Scarico</button>
     <button id="vai-conta" type="button">Inventario</button>
     <button id="vai-movimenti" class="mezzo" type="button">Movimenti</button>
     <button id="vai-contati" class="mezzo" type="button">Contati</button>
@@ -58,7 +58,7 @@
   </section>
 
   <section id="vista-movimenti" hidden>
-    <p class="tenue">Ultimi arrivi e aperture</p>
+    <p class="tenue">Ultimi carichi e scarichi</p>
     <div id="movimenti"></div>
   </section>
 </main>
@@ -72,11 +72,16 @@
     <label id="s-libera" hidden>Descrizione del materiale
       <input id="s-testo" maxlength="120" autocomplete="off">
     </label>
-    <label for="s-quantita">Bobine o confezioni intere e chiuse</label>
+    <label id="s-etichetta" for="s-quantita"></label>
     <div class="quantita">
       <button id="meno" type="button" aria-label="Una in meno">−</button>
-      <input id="s-quantita" type="number" inputmode="numeric" min="1" max="9999" step="1" required>
+      <input id="s-quantita" type="number" inputmode="numeric" min="1" max="99999" step="1" required>
       <button id="piu" type="button" aria-label="Una in più">+</button>
+    </div>
+    <div id="s-pacco" hidden>
+      <label for="s-per-pacco">Fogli in ogni pacco</label>
+      <input id="s-per-pacco" type="number" inputmode="numeric" min="1" max="9999" step="1">
+      <p id="s-totale" class="totale" role="status"></p>
     </div>
     <label id="s-fdp-riga" hidden>Foglio di Produzione (facoltativo)
       <input id="s-fdp" maxlength="40" autocomplete="off">

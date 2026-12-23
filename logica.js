@@ -33,7 +33,7 @@ function totali(conteggi) {
   const per = new Map();
   for (const c of conteggi) {
     const k = chiave(c);
-    if (!per.has(k)) per.set(k, { chiave: k, barcode: c.barcode, codice: c.codice, descrizione: c.descrizione, quantita: 0, persone: [] });
+    if (!per.has(k)) per.set(k, { chiave: k, barcode: c.barcode, codice: c.codice, descrizione: c.descrizione, unita: c.unita || 'confezioni', quantita: 0, persone: [] });
     const t = per.get(k);
     t.quantita += c.quantita;
     if (!t.persone.includes(c.persona)) t.persone.push(c.persona);
@@ -46,7 +46,7 @@ function unisciMovimenti(movimenti, coda) {
   const annullati = new Set(coda.filter((o) => o.tipo === 'annulla').map((o) => o.annulla));
   const arrivati = new Set(movimenti.map((m) => m.id));
   return movimenti
-    .concat(coda.filter((o) => (o.tipo === 'arrivo' || o.tipo === 'apertura') && !arrivati.has(o.id)))
+    .concat(coda.filter((o) => (o.tipo === 'carico' || o.tipo === 'scarico') && !arrivati.has(o.id)))
     .filter((m) => !annullati.has(m.id)).reverse();
 }
 
@@ -55,7 +55,17 @@ function giacenza(barcode, giacenze, coda) {
   if (!(barcode in giacenze)) return undefined;
   const annullati = new Set(coda.filter((o) => o.tipo === 'annulla').map((o) => o.annulla));
   return coda.filter((o) => o.barcode === barcode && !annullati.has(o.id))
-    .reduce((n, o) => n + (o.tipo === 'arrivo' ? o.quantita : o.tipo === 'apertura' ? -o.quantita : 0), giacenze[barcode]);
+    .reduce((n, o) => n + (o.tipo === 'carico' ? o.quantita : o.tipo === 'scarico' ? -o.quantita : 0), giacenze[barcode]);
 }
 
-if (typeof module !== 'undefined') module.exports = { cerca, unisci, totali, chiave, unisciMovimenti, giacenza };
+// Gli articoli FG si gestiscono in fogli, gli altri in confezioni intere (o bobine).
+function unitaDi(a) {
+  return a.unita || (a.um === 'FG' ? 'fogli' : 'confezioni');
+}
+
+// "340 fogli", ma solo "3" per le confezioni.
+function conUnita(n, unita) {
+  return unita === 'fogli' ? n + (Math.abs(n) === 1 ? ' foglio' : ' fogli') : String(n);
+}
+
+if (typeof module !== 'undefined') module.exports = { cerca, unisci, totali, chiave, unisciMovimenti, giacenza, unitaDi, conUnita };

@@ -6,14 +6,19 @@ const memoria = {
   scrivi(nome, valore) { localStorage.setItem('magazzino.' + nome, JSON.stringify(valore)); },
 };
 const S = {};
-for (const [n, base] of Object.entries({ codice: '', persona: '', inventario: '', versione: '', articoli: [], conteggi: [], coda: [], giacenze: {}, movimenti: [], modo: 'arrivo' })) S[n] = memoria.leggi(n, base);
+for (const [n, base] of Object.entries({ codice: '', persona: '', inventario: '', versione: '', articoli: [], conteggi: [], coda: [], giacenze: {}, movimenti: [], perPacco: {}, modo: 'carico' })) S[n] = memoria.leggi(n, base);
 function salva(nome, valore) { S[nome] = valore; memoria.scrivi(nome, valore); }
 
 const MODI = {
-  arrivo: { nome: 'Arrivo', guida: 'Arrivo: cerca il materiale arrivato', bottone: 'Registra arrivo', fatto: 'Arrivo registrato' },
-  apertura: { nome: 'Apertura', guida: 'Apertura: cerca il materiale che apri', bottone: 'Registra apertura', fatto: 'Apertura registrata' },
+  carico: { nome: 'Carico', guida: 'Carico: cerca il materiale arrivato', bottone: 'Registra carico', fatto: 'Carico registrato' },
+  scarico: { nome: 'Scarico', guida: 'Scarico: cerca il materiale che apri', bottone: 'Registra scarico', fatto: 'Scarico registrato' },
   conta: { nome: 'Inventario', guida: 'Inventario: cerca il materiale da contare', bottone: 'Aggiungi al conteggio', fatto: 'Conteggio aggiunto' },
 };
+// La prima versione usava "arrivo" e "apertura": quello che è rimasto sul telefono va tradotto.
+const TRADUCI = { arrivo: 'carico', apertura: 'scarico' };
+S.modo = MODI[S.modo] ? S.modo : TRADUCI[S.modo] || 'carico';
+S.coda = S.coda.map((o) => ({ ...o, tipo: TRADUCI[o.tipo] || o.tipo }));
+
 let aperto = null;      // articolo nella scheda
 let inCorso = false;    // invio in corso
 let senzaRete = false;
@@ -59,6 +64,7 @@ function prendiSituazione(r) {
   salva('conteggi', r.conteggi);
   salva('giacenze', r.giacenze || {});
   salva('movimenti', r.movimenti || []);
+  salva('perPacco', r.perPacco || {});
   prendiLista(r);
 }
 
@@ -132,7 +138,7 @@ function mostraStato() {
   $('stato').classList.toggle('attesa', n > 0 || senzaRete);
 }
 
-const VISTE = ['arrivo', 'apertura', 'conta', 'movimenti', 'contati'];
+const VISTE = ['carico', 'scarico', 'conta', 'movimenti', 'contati'];
 function vista(quale) {
   if (MODI[quale]) salva('modo', quale);
   $('vista-cerca').hidden = !MODI[quale];
@@ -158,7 +164,7 @@ function rigaArticolo(a, quantita, modo) {
   if (quantita !== undefined) {
     const n = document.createElement('span');
     n.className = 'numero';
-    n.textContent = quantita;
+    n.textContent = conUnita(quantita, unitaDi(a));
     b.append(n);
   }
   b.addEventListener('click', () => apri(a, modo));
@@ -181,7 +187,7 @@ function disegna() {
 
   $('contati').replaceChildren(...tot.map((t) => rigaArticolo(t, t.quantita, 'conta')));
   $('conferma').hidden = !tot.length;
-  $('movimenti').replaceChildren(...unisciMovimenti(S.movimenti, S.coda).map((m) => rigaVoce(m, (m.tipo === 'arrivo' ? '+' : '−') + m.quantita + ' · ' + m.descrizione + ' (' + m.codice + ') · ' + m.persona + (m.fdp ? ' · FDP ' + m.fdp : '') + ' · ' + quando(m.ora))));
+  $('movimenti').replaceChildren(...unisciMovimenti(S.movimenti, S.coda).map((m) => rigaVoce(m, (m.tipo === 'carico' ? '+' : '−') + conUnita(m.quantita, m.unita) + (m.perPacco ? ' (' + m.quantita / m.perPacco + ' × ' + m.perPacco + ')' : '') + ' · ' + m.descrizione + ' (' + m.codice + ') · ' + m.persona + (m.fdp ? ' · FDP ' + m.fdp : '') + ' · ' + quando(m.ora))));
   $('totale').textContent = tot.length + (tot.length === 1 ? ' articolo contato' : ' articoli contati') + ' in «' + S.inventario + '»';
   $('esporta').disabled = !tot.length;
   if (aperto) { disegnaStoria(conteggi); disegnaGiacenza(); }
@@ -195,7 +201,7 @@ function apri(a, modo) {
   $('s-modo').textContent = MODI[modo].nome;
   $('s-modo').className = 'modo ' + modo;
   $('s-invia').textContent = MODI[modo].bottone;
-  $('s-fdp-riga').hidden = modo !== 'apertura';
+  $('s-fdp-riga').hidden = modo !== 'scarico';
   $('s-fdp').value = '';
   const libero = !a.barcode && !a.descrizione;
   $('s-descrizione').textContent = libero ? 'Materiale non in lista' : a.descrizione;
@@ -203,13 +209,27 @@ function apri(a, modo) {
   $('s-libera').hidden = !libero;
   $('s-testo').required = libero;
   $('s-testo').value = libero ? $('testo').value : '';
-  $('s-quantita').value = 1;
+  // Fogli: al carico pacchi × fogli per pacco; allo scarico e in inventario solo il numero di fogli.
+  const fogli = unitaDi(a) === 'fogli', aPacchi = fogli && modo === 'carico', noti = S.perPacco[a.barcode] || a.perPacco || '';
+  aperto.fogli = fogli;
+  aperto.aPacchi = aPacchi;
+  $('s-etichetta').textContent = aPacchi ? 'Pacchi' : !fogli ? 'Bobine o confezioni intere e chiuse'
+    : modo === 'scarico' ? 'Fogli (tutti quelli del pacco che apri)' : 'Fogli';
+  $('s-quantita').value = fogli && !aPacchi ? (modo === 'scarico' ? noti : '') : 1;
+  $('s-pacco').hidden = !aPacchi;
+  $('s-per-pacco').required = aPacchi;
+  $('s-per-pacco').value = aPacchi ? noti : '';
+  $('meno').hidden = $('piu').hidden = fogli && !aPacchi;
+  $('meno').parentElement.classList.toggle('sola', fogli && !aPacchi);
   $('scheda').showModal();
   disegna();
 }
 $('a-mano').addEventListener('click', () => apri({ barcode: '', codice: 'NON IN LISTA', descrizione: '' }, 'conta'));
 $('chiudi').addEventListener('click', () => $('scheda').close());
 $('scheda').addEventListener('close', () => { aperto = null; });
+
+// Quantità nell'unità dell'articolo.
+function quantitaScritta() { return Number($('s-quantita').value) * (aperto.aPacchi ? Number($('s-per-pacco').value) : 1); }
 
 function passo(d) { $('s-quantita').value = Math.min(9999, Math.max(1, (parseInt($('s-quantita').value, 10) || 0) + d)); disegnaGiacenza(); }
 $('meno').addEventListener('click', () => passo(-1));
@@ -223,26 +243,35 @@ $('modulo-conta').addEventListener('submit', (e) => {
   if (!descrizione && !aperto.barcode) return;
   const { modo } = aperto, op = {
     tipo: modo, id: nuovoId(), ora: Date.now(),
-    barcode: aperto.barcode, codice: aperto.codice, descrizione, quantita: Number($('s-quantita').value), persona: S.persona,
+    barcode: aperto.barcode, codice: aperto.codice, descrizione, quantita: quantitaScritta(), persona: S.persona, unita: unitaDi(aperto),
   };
+  if (op.quantita > 99999) { avvisaScheda('Quantità troppo grande, controlla i numeri.'); return; }
+  if (aperto.aPacchi) {
+    op.perPacco = Number($('s-per-pacco').value);
+    salva('perPacco', { ...S.perPacco, [op.barcode]: op.perPacco });
+  }
   if (modo === 'conta') op.inventario = S.inventario;
-  if (modo === 'apertura') op.fdp = $('s-fdp').value.trim().replace(/^[=+@\s]+/, '');
+  if (modo === 'scarico') op.fdp = $('s-fdp').value.trim().replace(/^[=+@\s]+/, '');
   salva('coda', S.coda.concat(op));
-  avvisa(MODI[modo].fatto + ': ' + op.quantita + ' × ' + descrizione);
+  avvisa(MODI[modo].fatto + ': ' + (op.unita === 'fogli' ? conUnita(op.quantita, 'fogli') + ' di ' : op.quantita + ' × ') + descrizione);
   $('scheda').close();
   $('testo').value = '';
   disegna();
   sincronizza();
 });
 
+function avvisaScheda(testo) { $('s-attenzione').textContent = testo; $('s-attenzione').hidden = !testo; }
+
 function disegnaGiacenza() {
+  const u = unitaDi(aperto), q = quantitaScritta();
+  $('s-totale').textContent = aperto.aPacchi && q ? 'Totale: ' + conUnita(q, u) : '';
   const g = aperto.modo === 'conta' ? null : giacenza(aperto.barcode, S.giacenze, S.coda);
-  $('s-giacenza').textContent = g === null ? '' : g === undefined ? 'Giacenza non ancora nota: manca l\'inventario' : 'In magazzino: ' + g;
-  const manca = aperto.modo === 'apertura' && g !== undefined && Number($('s-quantita').value) > g;
-  $('s-attenzione').textContent = manca ? (g > 0 ? 'In magazzino ne risultano solo ' + g + '.' : 'In magazzino non ne risultano.') + ' Puoi registrare lo stesso.' : '';
-  $('s-attenzione').hidden = !manca;
+  $('s-giacenza').textContent = g === null ? '' : g === undefined ? 'Giacenza non ancora nota: manca l\'inventario' : 'In magazzino: ' + conUnita(g, u);
+  const manca = aperto.modo === 'scarico' && g !== undefined && q > g;
+  avvisaScheda(manca ? (g > 0 ? 'In magazzino ne risultano solo ' + g + '.' : 'In magazzino non ne risultano.') + ' Puoi registrare lo stesso.' : '');
 }
 $('s-quantita').addEventListener('input', disegnaGiacenza);
+$('s-per-pacco').addEventListener('input', disegnaGiacenza);
 
 function quando(ora) {
   if (typeof ora === 'number') return 'da inviare';
@@ -281,11 +310,11 @@ $('conferma').addEventListener('click', async () => {
 function disegnaStoria(conteggi) {
   const k = chiave(aperto);
   const voci = aperto.modo !== 'conta' ? [] : aperto.barcode || aperto.descrizione ? conteggi.filter((c) => chiave(c) === k) : [];
-  const nodi = voci.map((c) => rigaVoce(c, c.quantita + ' · ' + c.persona));
+  const nodi = voci.map((c) => rigaVoce(c, conUnita(c.quantita, c.unita) + ' · ' + c.persona));
   if (voci.length) {
     const titolo = document.createElement('p');
     titolo.className = 'tenue';
-    titolo.textContent = 'Già contate: ' + voci.reduce((s, c) => s + c.quantita, 0);
+    titolo.textContent = 'Già contati: ' + conUnita(voci.reduce((s, c) => s + c.quantita, 0), unitaDi(aperto));
     nodi.unshift(titolo);
   }
   $('s-storia').replaceChildren(...nodi);
@@ -295,10 +324,10 @@ function disegnaStoria(conteggi) {
 
 $('esporta').addEventListener('click', async () => {
   const tot = totali(unisci(S.conteggi, S.coda, S.inventario));
-  const righe = [['CODICE', 'DESCRIZIONE', 'BOBINE / CONFEZIONI INTERE', 'CONTATO DA']]
-    .concat(tot.map((t) => [t.codice, t.descrizione, t.quantita, t.persone.join(', ')]));
+  const righe = [['CODICE', 'DESCRIZIONE', 'QUANTITÀ', 'UNITÀ', 'CONTATO DA']]
+    .concat(tot.map((t) => [t.codice, t.descrizione, t.quantita, t.unita === 'fogli' ? 'fogli' : 'bobine / confezioni intere', t.persone.join(', ')]));
   const nome = (S.inventario || 'Conteggio').replace(/[\\/:*?"<>|]/g, '-') + '.xlsx';
-  const file = new File([creaExcel(righe, [24, 50, 28, 24])], nome, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const file = new File([creaExcel(righe, [24, 50, 12, 28, 24])], nome, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   // Sul telefono si apre "Condividi", sul computer si scarica.
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
