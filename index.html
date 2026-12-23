@@ -33,11 +33,15 @@
   </header>
   <p id="avviso" class="avviso" role="alert" hidden></p>
   <nav>
-    <button id="vai-cerca" type="button">Conta</button>
-    <button id="vai-contati" type="button">Contati</button>
+    <button id="vai-arrivo" type="button">Arrivo</button>
+    <button id="vai-apertura" type="button">Apertura</button>
+    <button id="vai-conta" type="button">Inventario</button>
+    <button id="vai-movimenti" class="mezzo" type="button">Movimenti</button>
+    <button id="vai-contati" class="mezzo" type="button">Contati</button>
   </nav>
 
   <section id="vista-cerca">
+    <p id="guida"></p>
     <input id="testo" type="search" placeholder="Cerca per parole o codice" aria-label="Cerca per parole o codice" autocomplete="off">
     <p id="quanti" class="tenue"></p>
     <ul id="risultati"></ul>
@@ -50,13 +54,21 @@
       <button id="esporta" class="principale" type="button">Scarica Excel</button>
     </div>
     <ul id="contati"></ul>
+    <button id="conferma" type="button">Usa questi conteggi come giacenze</button>
+  </section>
+
+  <section id="vista-movimenti" hidden>
+    <p class="tenue">Ultimi arrivi e aperture</p>
+    <div id="movimenti"></div>
   </section>
 </main>
 
 <dialog id="scheda">
   <form id="modulo-conta">
+    <p id="s-modo" class="modo"></p>
     <h2 id="s-descrizione"></h2>
     <p id="s-codice" class="codice"></p>
+    <p id="s-giacenza"></p>
     <label id="s-libera" hidden>Descrizione del materiale
       <input id="s-testo" maxlength="120" autocomplete="off">
     </label>
@@ -66,7 +78,11 @@
       <input id="s-quantita" type="number" inputmode="numeric" min="1" max="9999" step="1" required>
       <button id="piu" type="button" aria-label="Una in più">+</button>
     </div>
-    <button class="principale" type="submit">Aggiungi</button>
+    <label id="s-fdp-riga" hidden>Foglio di Produzione (facoltativo)
+      <input id="s-fdp" maxlength="40" autocomplete="off">
+    </label>
+    <p id="s-attenzione" class="avviso" role="alert" hidden></p>
+    <button id="s-invia" class="principale" type="submit"></button>
     <button id="chiudi" class="leggero" type="button">Chiudi</button>
     <div id="s-storia"></div>
   </form>

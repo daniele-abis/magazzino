@@ -6,9 +6,14 @@ const memoria = {
   scrivi(nome, valore) { localStorage.setItem('magazzino.' + nome, JSON.stringify(valore)); },
 };
 const S = {};
-for (const [n, base] of Object.entries({ codice: '', persona: '', inventario: '', versione: '', articoli: [], conteggi: [], coda: [] })) S[n] = memoria.leggi(n, base);
+for (const [n, base] of Object.entries({ codice: '', persona: '', inventario: '', versione: '', articoli: [], conteggi: [], coda: [], giacenze: {}, movimenti: [], modo: 'arrivo' })) S[n] = memoria.leggi(n, base);
 function salva(nome, valore) { S[nome] = valore; memoria.scrivi(nome, valore); }
 
+const MODI = {
+  arrivo: { nome: 'Arrivo', guida: 'Arrivo: cerca il materiale arrivato', bottone: 'Registra arrivo', fatto: 'Arrivo registrato' },
+  apertura: { nome: 'Apertura', guida: 'Apertura: cerca il materiale che apri', bottone: 'Registra apertura', fatto: 'Apertura registrata' },
+  conta: { nome: 'Inventario', guida: 'Inventario: cerca il materiale da contare', bottone: 'Aggiungi al conteggio', fatto: 'Conteggio aggiunto' },
+};
 let aperto = null;      // articolo nella scheda
 let inCorso = false;    // invio in corso
 let senzaRete = false;
@@ -38,8 +43,7 @@ async function sincronizza() {
       salva('coda', S.coda.filter((o) => !ids.has(o.id)));
       salva('persona', r.persona);
       salva('inventario', r.inventario);
-      salva('conteggi', r.conteggi);
-      prendiLista(r);
+      prendiSituazione(r);
       if (r.scartate.length) avvisa('Alcuni conteggi non sono stati registrati: ' + [...new Set(r.scartate.map((s) => s.errore))].join(', '));
     } while (S.coda.length);
     senzaRete = false;
@@ -49,6 +53,13 @@ async function sincronizza() {
   }
   inCorso = false;
   disegna();
+}
+
+function prendiSituazione(r) {
+  salva('conteggi', r.conteggi);
+  salva('giacenze', r.giacenze || {});
+  salva('movimenti', r.movimenti || []);
+  prendiLista(r);
 }
 
 function prendiLista(r) {
@@ -79,8 +90,7 @@ $('modulo-accesso').addEventListener('submit', async (e) => {
     salva('codice', codice);
     salva('persona', r.persona);
     salva('inventario', r.inventario);
-    salva('conteggi', r.conteggi);
-    prendiLista(r);
+    prendiSituazione(r);
     $('errore-accesso').textContent = '';
     entra();
   } catch (err) {
@@ -91,7 +101,7 @@ $('modulo-accesso').addEventListener('submit', async (e) => {
 function entra() {
   $('accesso').hidden = true;
   $('app').hidden = false;
-  vista('cerca');
+  vista(S.modo);
   sincronizza();
   aggiornaLista();
 }
@@ -116,23 +126,27 @@ function avvisa(testo) { $('avviso').textContent = testo; $('avviso').hidden = !
 
 function mostraStato() {
   const n = S.coda.length;
-  $('inventario').textContent = S.inventario || 'Magazzino';
+  $('inventario').textContent = 'Magazzino';
   $('stato').textContent = S.persona + ' · ' + (n ? n + ' da inviare' + (senzaRete ? ' (senza rete, restano sul telefono)' : '…')
     : senzaRete ? 'senza rete' : inCorso ? 'aggiorno…' : 'tutto salvato');
   $('stato').classList.toggle('attesa', n > 0 || senzaRete);
 }
 
+const VISTE = ['arrivo', 'apertura', 'conta', 'movimenti', 'contati'];
 function vista(quale) {
-  for (const v of ['cerca', 'contati']) {
-    $('vista-' + v).hidden = v !== quale;
+  if (MODI[quale]) salva('modo', quale);
+  $('vista-cerca').hidden = !MODI[quale];
+  $('vista-contati').hidden = quale !== 'contati';
+  $('vista-movimenti').hidden = quale !== 'movimenti';
+  for (const v of VISTE) {
     if (v === quale) $('vai-' + v).setAttribute('aria-current', 'page'); else $('vai-' + v).removeAttribute('aria-current');
   }
+  avvisa('');
   disegna();
 }
-$('vai-cerca').addEventListener('click', () => vista('cerca'));
-$('vai-contati').addEventListener('click', () => vista('contati'));
+for (const v of VISTE) $('vai-' + v).addEventListener('click', () => vista(v));
 
-function rigaArticolo(a, quantita) {
+function rigaArticolo(a, quantita, modo) {
   const li = document.createElement('li'), b = document.createElement('button');
   const testo = document.createElement('div'), titolo = document.createElement('div'), sotto = document.createElement('div');
   b.type = 'button';
@@ -141,13 +155,13 @@ function rigaArticolo(a, quantita) {
   sotto.textContent = a.codice + (a.fornitore ? ' · ' + a.fornitore : '');
   testo.append(titolo, sotto);
   b.append(testo);
-  if (quantita) {
+  if (quantita !== undefined) {
     const n = document.createElement('span');
     n.className = 'numero';
     n.textContent = quantita;
     b.append(n);
   }
-  b.addEventListener('click', () => apri(a));
+  b.addEventListener('click', () => apri(a, modo));
   li.append(b);
   return li;
 }
@@ -158,22 +172,31 @@ function disegna() {
   const per = new Map(tot.map((t) => [t.chiave, t.quantita]));
 
   const testo = $('testo').value, trovati = cerca(S.articoli, testo);
-  $('risultati').replaceChildren(...trovati.slice(0, 50).map((a) => rigaArticolo(a, per.get(a.barcode))));
+  $('risultati').replaceChildren(...trovati.slice(0, 50).map((a) => rigaArticolo(a, S.modo === 'conta' ? per.get(a.barcode) : giacenza(a.barcode, S.giacenze, S.coda), S.modo)));
+  $('guida').textContent = MODI[S.modo].guida + (S.modo === 'conta' ? ' («' + S.inventario + '»)' : '');
+  $('a-mano').hidden = S.modo !== 'conta';
   $('quanti').textContent = !testo.trim() ? S.articoli.length + ' articoli in lista'
     : trovati.length > 50 ? trovati.length + ' trovati, vedi i primi 50: aggiungi una parola'
     : trovati.length + (trovati.length === 1 ? ' trovato' : ' trovati');
 
-  $('contati').replaceChildren(...tot.map((t) => rigaArticolo(t, t.quantita)));
-  $('totale').textContent = tot.length + (tot.length === 1 ? ' articolo contato' : ' articoli contati');
+  $('contati').replaceChildren(...tot.map((t) => rigaArticolo(t, t.quantita, 'conta')));
+  $('conferma').hidden = !tot.length;
+  $('movimenti').replaceChildren(...unisciMovimenti(S.movimenti, S.coda).map((m) => rigaVoce(m, (m.tipo === 'arrivo' ? '+' : '−') + m.quantita + ' · ' + m.descrizione + ' (' + m.codice + ') · ' + m.persona + (m.fdp ? ' · FDP ' + m.fdp : '') + ' · ' + quando(m.ora))));
+  $('totale').textContent = tot.length + (tot.length === 1 ? ' articolo contato' : ' articoli contati') + ' in «' + S.inventario + '»';
   $('esporta').disabled = !tot.length;
-  if (aperto) disegnaStoria(conteggi);
+  if (aperto) { disegnaStoria(conteggi); disegnaGiacenza(); }
 }
 $('testo').addEventListener('input', disegna);
 
 // ---------- Scheda: conta e annulla ----------
 
-function apri(a) {
-  aperto = a;
+function apri(a, modo) {
+  aperto = { ...a, modo };
+  $('s-modo').textContent = MODI[modo].nome;
+  $('s-modo').className = 'modo ' + modo;
+  $('s-invia').textContent = MODI[modo].bottone;
+  $('s-fdp-riga').hidden = modo !== 'apertura';
+  $('s-fdp').value = '';
   const libero = !a.barcode && !a.descrizione;
   $('s-descrizione').textContent = libero ? 'Materiale non in lista' : a.descrizione;
   $('s-codice').textContent = libero ? '' : a.codice;
@@ -184,11 +207,11 @@ function apri(a) {
   $('scheda').showModal();
   disegna();
 }
-$('a-mano').addEventListener('click', () => apri({ barcode: '', codice: 'NON IN LISTA', descrizione: '' }));
+$('a-mano').addEventListener('click', () => apri({ barcode: '', codice: 'NON IN LISTA', descrizione: '' }, 'conta'));
 $('chiudi').addEventListener('click', () => $('scheda').close());
 $('scheda').addEventListener('close', () => { aperto = null; });
 
-function passo(d) { $('s-quantita').value = Math.min(9999, Math.max(1, (parseInt($('s-quantita').value, 10) || 0) + d)); }
+function passo(d) { $('s-quantita').value = Math.min(9999, Math.max(1, (parseInt($('s-quantita').value, 10) || 0) + d)); disegnaGiacenza(); }
 $('meno').addEventListener('click', () => passo(-1));
 $('piu').addEventListener('click', () => passo(1));
 
@@ -198,33 +221,67 @@ $('modulo-conta').addEventListener('submit', (e) => {
   e.preventDefault();
   const descrizione = (aperto.descrizione || $('s-testo').value).trim().replace(/^[=+@\s]+/, '');
   if (!descrizione && !aperto.barcode) return;
-  salva('coda', S.coda.concat({
-    tipo: 'conta', id: nuovoId(), ora: Date.now(), inventario: S.inventario,
+  const { modo } = aperto, op = {
+    tipo: modo, id: nuovoId(), ora: Date.now(),
     barcode: aperto.barcode, codice: aperto.codice, descrizione, quantita: Number($('s-quantita').value), persona: S.persona,
-  }));
+  };
+  if (modo === 'conta') op.inventario = S.inventario;
+  if (modo === 'apertura') op.fdp = $('s-fdp').value.trim().replace(/^[=+@\s]+/, '');
+  salva('coda', S.coda.concat(op));
+  avvisa(MODI[modo].fatto + ': ' + op.quantita + ' × ' + descrizione);
   $('scheda').close();
   $('testo').value = '';
   disegna();
   sincronizza();
 });
 
+function disegnaGiacenza() {
+  const g = aperto.modo === 'conta' ? null : giacenza(aperto.barcode, S.giacenze, S.coda);
+  $('s-giacenza').textContent = g === null ? '' : g === undefined ? 'Giacenza non ancora nota: manca l\'inventario' : 'In magazzino: ' + g;
+  const manca = aperto.modo === 'apertura' && g !== undefined && Number($('s-quantita').value) > g;
+  $('s-attenzione').textContent = manca ? (g > 0 ? 'In magazzino ne risultano solo ' + g + '.' : 'In magazzino non ne risultano.') + ' Puoi registrare lo stesso.' : '';
+  $('s-attenzione').hidden = !manca;
+}
+$('s-quantita').addEventListener('input', disegnaGiacenza);
+
+function quando(ora) {
+  if (typeof ora === 'number') return 'da inviare';
+  const [g, h] = ora.split(' ');
+  return g.split('-').reverse().slice(0, 2).join('/') + ' ' + h.slice(0, 5);
+}
+
+function rigaVoce(c, testo) {
+  const riga = document.createElement('div'), t = document.createElement('span'), b = document.createElement('button');
+  riga.className = 'voce';
+  t.textContent = testo;
+  b.type = 'button';
+  b.textContent = 'Annulla';
+  b.addEventListener('click', () => {
+    if (!confirm('Annullare questa riga?\n' + testo)) return;
+    salva('coda', S.coda.concat({ tipo: 'annulla', id: nuovoId(), ora: Date.now(), annulla: c.id }));
+    disegna();
+    sincronizza();
+  });
+  riga.append(t, b);
+  return riga;
+}
+
+$('conferma').addEventListener('click', async () => {
+  if (S.coda.length) { avvisa('Aspetta che tutti i conteggi siano inviati, poi riprova.'); return; }
+  if (!confirm('I conteggi di «' + S.inventario + '» diventano le giacenze di partenza di quegli articoli.\nTutti hanno finito di contare?')) return;
+  $('conferma').disabled = true;
+  try {
+    const r = await chiama({ azione: 'conferma', codice: S.codice, inventario: S.inventario });
+    avvisa('Giacenze aggiornate per ' + r.articoli + ' articoli.' + (r.nonInLista ? ' Restano fuori ' + r.nonInLista + ' conteggi di materiali non in lista.' : ''));
+    sincronizza();
+  } catch (e) { avvisa(e.tipo ? e.message : 'Non riesco a collegarmi, riprova.'); }
+  $('conferma').disabled = false;
+});
+
 function disegnaStoria(conteggi) {
   const k = chiave(aperto);
-  const voci = aperto.barcode || aperto.descrizione ? conteggi.filter((c) => chiave(c) === k) : [];
-  const nodi = voci.map((c) => {
-    const riga = document.createElement('div'), t = document.createElement('span'), b = document.createElement('button');
-    riga.className = 'voce';
-    t.textContent = c.quantita + ' · ' + c.persona;
-    b.type = 'button';
-    b.textContent = 'Annulla';
-    b.addEventListener('click', () => {
-      salva('coda', S.coda.concat({ tipo: 'annulla', id: nuovoId(), ora: Date.now(), annulla: c.id }));
-      disegna();
-      sincronizza();
-    });
-    riga.append(t, b);
-    return riga;
-  });
+  const voci = aperto.modo !== 'conta' ? [] : aperto.barcode || aperto.descrizione ? conteggi.filter((c) => chiave(c) === k) : [];
+  const nodi = voci.map((c) => rigaVoce(c, c.quantita + ' · ' + c.persona));
   if (voci.length) {
     const titolo = document.createElement('p');
     titolo.className = 'tenue';

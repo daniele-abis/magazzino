@@ -17,7 +17,7 @@ button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 8px; b
 button.principale { background: var(--blu); border-color: var(--blu); color: #fff; font-weight: 600; }
 button.leggero { background: none; border-color: transparent; color: var(--blu); }
 form > button { width: 100%; margin-top: 12px; }
-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+nav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0; }
 nav button[aria-current="page"] { border: 2px solid var(--blu); color: var(--blu); font-weight: 600; }
 ul { list-style: none; margin: 8px 0; padding: 0; }
 li button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; }
@@ -31,3 +31,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .quantita button { font-size: 26px; }
 .voce { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--bordo); padding: 4px 0; font-size: 15px; }
 .voce button { color: var(--rosso); border-color: transparent; background: none; }
+nav button { grid-column: span 2; padding: 0 6px; }
+nav button.mezzo { grid-column: span 3; min-height: 42px; font-size: 15px; }
+#guida { font-weight: 600; }
+#conferma { width: 100%; margin-top: 12px; }
+.modo { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 6px; font-weight: 700; color: #fff; background: var(--blu); }
+.modo.arrivo { background: #1f6b3a; }
+.modo.apertura { background: #9a4b00; }

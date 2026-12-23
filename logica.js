@@ -41,4 +41,21 @@ function totali(conteggi) {
   return [...per.values()].sort((a, b) => a.codice.localeCompare(b.codice) || a.descrizione.localeCompare(b.descrizione));
 }
 
-if (typeof module !== 'undefined') module.exports = { cerca, unisci, totali, chiave };
+// Movimenti già su Google + quelli in attesa sul telefono, meno gli annullati. Il più recente per primo.
+function unisciMovimenti(movimenti, coda) {
+  const annullati = new Set(coda.filter((o) => o.tipo === 'annulla').map((o) => o.annulla));
+  const arrivati = new Set(movimenti.map((m) => m.id));
+  return movimenti
+    .concat(coda.filter((o) => (o.tipo === 'arrivo' || o.tipo === 'apertura') && !arrivati.has(o.id)))
+    .filter((m) => !annullati.has(m.id)).reverse();
+}
+
+// Giacenza con dentro anche ciò che è ancora in attesa. undefined = articolo mai inventariato.
+function giacenza(barcode, giacenze, coda) {
+  if (!(barcode in giacenze)) return undefined;
+  const annullati = new Set(coda.filter((o) => o.tipo === 'annulla').map((o) => o.annulla));
+  return coda.filter((o) => o.barcode === barcode && !annullati.has(o.id))
+    .reduce((n, o) => n + (o.tipo === 'arrivo' ? o.quantita : o.tipo === 'apertura' ? -o.quantita : 0), giacenze[barcode]);
+}
+
+if (typeof module !== 'undefined') module.exports = { cerca, unisci, totali, chiave, unisciMovimenti, giacenza };
