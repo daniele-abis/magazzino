@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f4e79">
+<title>Magazzino</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="accesso" hidden>
+  <h1>Magazzino</h1>
+  <form id="modulo-accesso">
+    <label for="codice">Il tuo codice</label>
+    <input id="codice" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <button class="principale" type="submit">Entra</button>
+    <p id="errore-accesso" class="errore" role="alert"></p>
+  </form>
+</main>
+
+<main id="app" hidden>
+  <header>
+    <div>
+      <h1 id="inventario"></h1>
+      <p id="stato" role="status"></p>
+    </div>
+    <button id="esci" class="leggero" type="button">Esci</button>
+  </header>
+  <p id="avviso" class="avviso" role="alert" hidden></p>
+  <nav>
+    <button id="vai-cerca" type="button">Conta</button>
+    <button id="vai-contati" type="button">Contati</button>
+  </nav>
+
+  <section id="vista-cerca">
+    <input id="testo" type="search" placeholder="Cerca per parole o codice" aria-label="Cerca per parole o codice" autocomplete="off">
+    <p id="quanti" class="tenue"></p>
+    <ul id="risultati"></ul>
+    <button id="a-mano" class="leggero" type="button">Non lo trovi? Scrivilo a mano</button>
+  </section>
+
+  <section id="vista-contati" hidden>
+    <div class="riga">
+      <p id="totale" class="tenue"></p>
+      <button id="esporta" class="principale" type="button">Scarica Excel</button>
+    </div>
+    <ul id="contati"></ul>
+  </section>
+</main>
+
+<dialog id="scheda">
+  <form id="modulo-conta">
+    <h2 id="s-descrizione"></h2>
+    <p id="s-codice" class="codice"></p>
+    <label id="s-libera" hidden>Descrizione del materiale
+      <input id="s-testo" maxlength="120" autocomplete="off">
+    </label>
+    <label for="s-quantita">Bobine o confezioni intere e chiuse</label>
+    <div class="quantita">
+      <button id="meno" type="button" aria-label="Una in meno">−</button>
+      <input id="s-quantita" type="number" inputmode="numeric" min="1" max="9999" step="1" required>
+      <button id="piu" type="button" aria-label="Una in più">+</button>
+    </div>
+    <button class="principale" type="submit">Aggiungi</button>
+    <button id="chiudi" class="leggero" type="button">Chiudi</button>
+    <div id="s-storia"></div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="logica.js"></script>
+<script src="excel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

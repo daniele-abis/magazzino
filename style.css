@@ -1,0 +1,33 @@
+:root { --blu: #1f4e79; --bordo: #cfd6dd; --tenue: #56616c; --fondo: #f4f6f8; --rosso: #a32020; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fondo); color: #1b2229; font: 17px/1.4 system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 40px; }
+h1 { font-size: 21px; margin: 0; }
+h2 { font-size: 19px; margin: 0 0 4px; }
+p { margin: 6px 0; }
+header, .riga { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#stato, .tenue { color: var(--tenue); font-size: 15px; }
+#stato.attesa { color: #8a4b00; font-weight: 600; }
+.errore { color: var(--rosso); }
+.avviso { background: #fff3dc; border: 1px solid #e3b768; border-radius: 8px; padding: 10px; font-size: 15px; white-space: pre-line; }
+label { display: block; margin: 14px 0 6px; font-weight: 600; }
+input { width: 100%; font: inherit; font-size: 18px; padding: 12px; border: 1px solid #8794a0; border-radius: 8px; background: #fff; color: inherit; }
+button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--bordo); background: #fff; color: inherit; cursor: pointer; }
+button.principale { background: var(--blu); border-color: var(--blu); color: #fff; font-weight: 600; }
+button.leggero { background: none; border-color: transparent; color: var(--blu); }
+form > button { width: 100%; margin-top: 12px; }
+nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+nav button[aria-current="page"] { border: 2px solid var(--blu); color: var(--blu); font-weight: 600; }
+ul { list-style: none; margin: 8px 0; padding: 0; }
+li button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; }
+.codice { font-size: 15px; color: var(--tenue); overflow-wrap: anywhere; }
+.numero { font-size: 20px; font-weight: 700; color: var(--blu); }
+#a-mano { width: 100%; }
+dialog { width: min(480px, calc(100vw - 24px)); border: 0; border-radius: 12px; padding: 20px; color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+.quantita { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; }
+.quantita input { text-align: center; font-size: 26px; font-weight: 700; }
+.quantita button { font-size: 26px; }
+.voce { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--bordo); padding: 4px 0; font-size: 15px; }
+.voce button { color: var(--rosso); border-color: transparent; background: none; }
